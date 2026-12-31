@@ -379,7 +379,7 @@ class SimulateCommand extends Command
                 continue;
             }
 
-            if (! is_string($value) || ! ctype_digit($value) || (int) $value < $min) {
+            if (filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => $min]]) === false) {
                 return $min === 0
                     ? "--{$option} must be a whole number, 0 to switch the guard off."
                     : "--{$option} must be a whole number of at least 1.";
