@@ -146,7 +146,15 @@
                     </tr>
                 </thead>
                 <tbody>
+                    @php
+                        // Built once: route() per row was a large part of the page's time.
+                        $confirmUrl = route('watchtower.ui.index', $filters + ['page' => $blocks->currentPage(), 'confirm' => '__ID__']);
+                    @endphp
                     @foreach ($blocks as $block)
+                        @php
+                            // Each read of a date attribute casts it again, so read it once.
+                            [$createdAt, $expiresAt, $lastHitAt] = [$block->created_at, $block->expires_at, $block->last_hit_at];
+                        @endphp
                         <tr>
                             <td class="mono nowrap">
                                 {{ $block->ip }}
@@ -167,22 +175,22 @@
                                 @endif
                             </td>
                             <td class="secondary">{{ $block->blocked_by ?: '—' }}</td>
-                            <td class="muted nowrap" title="{{ $block->created_at }}">
-                                {{ $block->created_at?->diffForHumans() ?? '—' }}
+                            <td class="muted nowrap" title="{{ $createdAt }}">
+                                {{ $createdAt?->diffForHumans() ?? '—' }}
                             </td>
-                            <td class="secondary nowrap" @if ($block->last_hit_at) title="last hit {{ $block->last_hit_at }}" @endif>
+                            <td class="secondary nowrap" @if ($lastHitAt) title="last hit {{ $lastHitAt }}" @endif>
                                 {{ $block->hits }}
-                                @if ($block->last_hit_at)
-                                    <br><span class="muted">{{ $block->last_hit_at->diffForHumans() }}</span>
+                                @if ($lastHitAt)
+                                    <br><span class="muted">{{ $lastHitAt->diffForHumans() }}</span>
                                 @endif
                             </td>
-                            <td class="nowrap" @if ($block->expires_at) title="{{ $block->expires_at }}" @endif>
-                                @if ($block->expires_at === null)
+                            <td class="nowrap" @if ($expiresAt) title="{{ $expiresAt }}" @endif>
+                                @if ($expiresAt === null)
                                     Never
-                                @elseif ($block->isExpired())
-                                    <span class="badge expired">expired {{ $block->expires_at->diffForHumans() }}</span>
+                                @elseif ($expiresAt->isPast())
+                                    <span class="badge expired">expired {{ $expiresAt->diffForHumans() }}</span>
                                 @else
-                                    {{ $block->expires_at->diffForHumans() }}
+                                    {{ $expiresAt->diffForHumans() }}
                                 @endif
                             </td>
                             <td class="nowrap" style="text-align: right;">
@@ -198,7 +206,7 @@
                                     </form>
                                     <a href="{{ route('watchtower.ui.index', $filters + ['page' => $blocks->currentPage()]) }}">Cancel</a>
                                 @else
-                                    <a href="{{ route('watchtower.ui.index', $filters + ['page' => $blocks->currentPage(), 'confirm' => $block->id]) }}">Unblock</a>
+                                    <a href="{{ str_replace('__ID__', $block->id, $confirmUrl) }}">Unblock</a>
                                 @endif
                             </td>
                         </tr>
