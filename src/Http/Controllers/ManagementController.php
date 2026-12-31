@@ -65,7 +65,7 @@ class ManagementController extends Controller
 
         $blocks = BlacklistedIp::filter($source, $state)
             ->latestFirst()
-            ->paginate(self::PER_PAGE)
+            ->paginate(self::PER_PAGE, total: $this->total($source, $state))
             ->withQueryString();
 
         // Which row, if any, is asking "really unblock?". A round trip rather
@@ -96,6 +96,24 @@ class ManagementController extends Controller
             'autoBlockEnabled' => (bool) config('watchtower.auto_block.enabled', false),
             'confirmWarn'      => is_string($confirmWarn) ? $confirmWarn : null,
         ]);
+    }
+
+    /**
+     * How many rows the list has, or null to let paginate() count them.
+     *
+     * Active is "no expiry, or a future one", and no index answers that OR,
+     * so counting it reads the whole table. Every row is either active or
+     * expired, and both the full count and the expired count are index
+     * reads, so the active view subtracts one from the other.
+     */
+    private function total(?string $source, string $state): ?int
+    {
+        if ($state !== BlockState::Active->value) {
+            return null;
+        }
+
+        return BlacklistedIp::filter($source, BlockState::All->value)->count()
+            - BlacklistedIp::filter($source, BlockState::Expired->value)->count();
     }
 
     public function block(Request $request): RedirectResponse

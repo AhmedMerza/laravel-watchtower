@@ -362,6 +362,23 @@ it('paginates', function () {
         ->assertSee('10.0.1.26');
 });
 
+it('counts only the active blocks, for every source and for one', function () {
+    blockRow('203.0.113.1');
+    blockRow('203.0.113.2', ['expires_at' => now()->addHour()]);
+    blockRow('203.0.113.3', ['expires_at' => now()->subHour()]);
+    blockRow('203.0.113.4', ['source' => BlockSource::Auto, 'expires_at' => now()->subHour()]);
+    $auto = blockRow('203.0.113.5', ['source' => BlockSource::Auto]);
+
+    $total = fn (string $query) => signedInAdmin($this)->get('/watchtower'.$query)->assertOk()->viewData('blocks')->total();
+
+    expect($total(''))->toBe(3)
+        ->and($total('?source=manual'))->toBe(2)
+        ->and($total('?source=auto'))->toBe(1);
+
+    $this->get('/watchtower?source=auto')
+        ->assertSee(route('watchtower.ui.index', ['source' => 'auto', 'page' => 1, 'confirm' => $auto->id]));
+});
+
 it('keeps the filter when paging', function () {
     foreach (range(1, 26) as $n) {
         blockRow('10.0.1.'.$n, ['source' => BlockSource::Auto, 'created_at' => now()->subMinutes($n)]);
