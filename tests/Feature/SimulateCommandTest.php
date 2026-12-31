@@ -163,6 +163,22 @@ it('refuses a --days that is not a positive whole number', function () {
     $this->artisan('watchtower:simulate --days=lots')->assertFailed();
 });
 
+it('refuses a --count, --window or --shared-ip-users that is not a whole number in range', function (string $option, string $value, bool $refused) {
+    oneRule();
+
+    $status = Artisan::call("watchtower:simulate --detector=response_bursts --{$option}={$value}");
+
+    expect(str_contains(Artisan::output(), "--{$option} must be a whole number"))->toBe($refused);
+
+    if ($refused) {
+        expect($status)->toBe(1);
+    }
+})->with([
+    ['count', 'lots', true], ['count', '1.5', true], ['count', '-1', true], ['count', '0', true], ['count', '1', false],
+    ['window', 'lots', true], ['window', '0', true], ['window', '9', false],
+    ['shared-ip-users', 'lots', true], ['shared-ip-users', '-1', true], ['shared-ip-users', '0', false],
+]);
+
 it('succeeds quietly when no rules or detectors are configured', function () {
     config()->set('watchtower.auto_block.rules', []);
 
