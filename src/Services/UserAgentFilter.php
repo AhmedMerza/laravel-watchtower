@@ -271,7 +271,7 @@ class UserAgentFilter
             return true;
         }
 
-        return (new RateLimiter($cache))->hit("{$prefix}:ua:bot:lookups", 60) <= $max;
+        return (new RateLimiter($cache))->increment("{$prefix}:ua:bot:lookups", 60) <= $max;
     }
 
     /**
